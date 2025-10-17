@@ -1,0 +1,92 @@
+1. 
+CREATE SCHEMA pandemic;
+
+USE pandemic;
+
+SELECT * FROM infectious_cases LIMIT 10;
+
+
+2.
+CREATE TABLE pandemic.entities AS
+SELECT DISTINCT Entity, Code
+FROM pandemic.infectious_cases;
+
+ALTER TABLE pandemic.entities
+ADD COLUMN entity_id SERIAL PRIMARY KEY;
+
+CREATE TABLE pandemic.cases AS
+SELECT 
+    e.entity_id,
+    i.Year,
+    i.Number_yaws,
+    i.polio_cases,
+    i.cases_guinea_worm,
+    i.Number_rabies,
+    i.Number_malaria,
+    i.Number_hiv,
+    i.Number_tuberculosis,
+    i.Number_smallpox,
+    i.Number_cholera_cases
+FROM pandemic.infectious_cases i
+JOIN pandemic.entities e 
+    ON i.Entity = e.Entity AND i.Code = e.Code;
+
+SELECT COUNT(*) FROM pandemic.infectious_cases;
+
+
+3.
+SELECT 
+    e.entity_id,
+    e.entity,
+    e.code,
+    AVG(i.Number_rabies) AS avg_rabies,
+    MIN(i.Number_rabies) AS min_rabies,
+    MAX(i.Number_rabies) AS max_rabies,
+    SUM(i.Number_rabies) AS sum_rabies
+FROM pandemic.cases i
+JOIN pandemic.entities e ON e.entity_id = i.entity_id
+WHERE i.Number_rabies IS NOT NULL
+GROUP BY e.entity_id, e.entity, e.code
+ORDER BY avg_rabies DESC
+LIMIT 10;
+
+
+4.
+SELECT 
+    year,
+    STR_TO_DATE(CONCAT(year, '-01-01'), '%Y-%m-%d') AS first_january,
+    CURDATE() AS today,
+    TIMESTAMPDIFF(YEAR, STR_TO_DATE(CONCAT(year, '-01-01'), '%Y-%m-%d'), CURDATE()) AS years_difference
+FROM pandemic.cases
+LIMIT 10;
+
+
+
+5.
+DELIMITER $$
+
+CREATE FUNCTION year_diff(input_year INT)
+RETURNS INT
+DETERMINISTIC
+BEGIN
+    DECLARE year_date DATE;
+    DECLARE diff INT;
+    
+    SET year_date = STR_TO_DATE(CONCAT(input_year, '-01-01'), '%Y-%m-%d');
+    
+    SET diff = TIMESTAMPDIFF(YEAR, year_date, CURDATE());
+    
+    RETURN diff;
+END$$
+
+DELIMITER ;
+
+
+SELECT year_diff(1996);
+
+
+SELECT 
+    year,
+    year_diff(year) AS years_difference
+FROM pandemic.cases
+LIMIT 10;
